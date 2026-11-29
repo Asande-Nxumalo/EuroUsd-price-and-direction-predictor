@@ -1,20 +1,11 @@
 
 def generate_signal(direction, probability, threshold=0.60):
 
-    """
-    Convert machine learning predictions into trading signals.
+    if not 0 <= probability <= 1:
+        raise ValueError("Invalid probability.")
 
-    Parameters:
-        direction: Predicted market direction (UP or DOWN)
-        probability: Model confidence (between 0 and 1)
-        threshold: Minimum confidence required
-
-    Returns:
-        BUY, SELL or HOLD
-    """
-
-    if probability < 0 or probability > 1:
-        raise ValueError("Probability must be between 0 and 1.")
+    if not 0 < threshold <= 1:
+        raise ValueError("Invalid threshold.")
 
     if direction not in ["UP", "DOWN"]:
         raise ValueError("Direction must be UP or DOWN.")
@@ -25,18 +16,12 @@ def generate_signal(direction, probability, threshold=0.60):
     if direction == "UP":
         return "BUY"
 
-    if direction == "DOWN":
-        return "SELL"
+    return "SELL"
 
-    return "HOLD"
 
-# Test our strategy engine
+if __name__ == "__main__":
 
-signal_1 = generate_signal("UP", 0.85)
-signal_2 = generate_signal("DOWN", 0.75)
-signal_3 = generate_signal("UP", 0.52)
-
-print("Trade 1:", signal_1)
-print("Trade 2:", signal_2)
-print("Trade 3:", signal_3)
+    print(generate_signal("UP", 0.85))
+    print(generate_signal("DOWN", 0.75))
+    print(generate_signal("UP", 0.52))
 
