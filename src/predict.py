@@ -162,7 +162,7 @@ def generate_prediction():
     )
 
     print("\nPrediction saved successfully.")
-    return {
+return {
         "current_price": current_price,
         "direction": predicted_direction,
         "up_probability": up_probability,
