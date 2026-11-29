@@ -162,6 +162,15 @@ def generate_prediction():
     )
 
     print("\nPrediction saved successfully.")
+    return {
+        "current_price": current_price,
+        "direction": predicted_direction,
+        "up_probability": up_probability,
+        "down_probability": down_probability,
+        "predicted_return": predicted_return,
+        "predicted_price": predicted_price,
+        "predicted_pips": predicted_pips
+    }
 
 
 if __name__ == "__main__":
