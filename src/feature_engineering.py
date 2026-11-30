@@ -92,6 +92,61 @@ def create_features(data):
 
     return data
 
+def create_time_series_features(h4_data):
+
+    data = h4_data.copy()
+
+    # Ensure chronological order
+    data = data.sort_index()
+
+    # Remove duplicate timestamps
+    data = data[~data.index.duplicated(keep="last")]
+
+    # Validate closing prices
+    data["close"] = pd.to_numeric(
+        data["close"], errors="coerce"
+    )
+
+    data = data.dropna(subset=["close"])
+
+    if (data["close"] <= 0).any():
+        raise ValueError("Closing prices must be positive.")
+
+    # Calculate logarithmic returns
+    data["log_return"] = np.log(
+        data["close"] / data["close"].shift(1)
+    )
+
+    # Percentage-scaled returns for GARCH
+    data["return_pct"] = data["log_return"] * 100
+
+    # Historical return lags
+    for lag in [1, 2, 3, 6, 12]:
+        data[f"return_lag_{lag}"] = (
+            data["log_return"].shift(lag)
+        )
+
+    # Absolute and squared returns
+    data["absolute_return"] = data["log_return"].abs()
+
+    data["squared_return"] = data["log_return"] ** 2
+
+    # Rolling volatility
+    for window in [6, 12, 24]:
+        data[f"volatility_{window}"] = (
+            data["log_return"].rolling(window).std()
+        )
+
+    # Remove invalid observations
+    data = data.replace(
+        [np.inf, -np.inf], np.nan
+    )
+
+    data = data.dropna()
+
+    return data
+
+
 
 if __name__ == "__main__":
     print("Feature engineering module ready.")
