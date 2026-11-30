@@ -1,22 +1,22 @@
 
-import pandas as pd
 import numpy as np
 
 from statsmodels.tsa.arima.model import ARIMA
 from arch import arch_model
 
+from time_series_data import (
+    prepare_h4_data,
+    calculate_returns
+)
+
 
 def forecast_arima(h4_data):
 
-    # Calculate H4 logarithmic returns
-    returns = np.log(
-        h4_data["close"] / h4_data["close"].shift(1)
-    ).dropna()
+    returns = calculate_returns(h4_data)
 
     if len(returns) < 100:
         raise ValueError("Insufficient data for ARIMA.")
 
-    # Fit ARIMA model
     model = ARIMA(
         returns,
         order=(1, 0, 1)
@@ -24,12 +24,10 @@ def forecast_arima(h4_data):
 
     fitted_model = model.fit()
 
-    # Forecast next H4 return
     forecast = fitted_model.forecast(steps=1)
 
     predicted_return = float(forecast.iloc[0])
 
-    # Convert return forecast into predicted price
     current_price = float(h4_data["close"].iloc[-1])
 
     predicted_price = (
@@ -44,18 +42,11 @@ def forecast_arima(h4_data):
 
 def forecast_garch(h4_data):
 
-    # Calculate percentage logarithmic returns
-    returns = (
-        np.log(
-            h4_data["close"] /
-            h4_data["close"].shift(1)
-        ).dropna() * 100
-    )
+    returns = calculate_returns(h4_data) * 100
 
     if len(returns) < 100:
         raise ValueError("Insufficient data for GARCH.")
 
-    # Fit GARCH(1,1)
     model = arch_model(
         returns,
         mean="Zero",
@@ -67,7 +58,6 @@ def forecast_garch(h4_data):
 
     fitted_model = model.fit(disp="off")
 
-    # Forecast next H4 volatility
     forecast = fitted_model.forecast(horizon=1)
 
     variance = float(
@@ -79,3 +69,23 @@ def forecast_garch(h4_data):
     return {
         "forecast_volatility_pct": volatility
     }
+
+
+if __name__ == "__main__":
+
+    h4 = prepare_h4_data()
+
+    arima_result = forecast_arima(h4)
+
+    garch_result = forecast_garch(h4)
+
+    print("\nARIMA FORECAST")
+    print("Predicted return:",
+          arima_result["predicted_return"])
+
+    print("Predicted price:",
+          round(arima_result["predicted_price"], 5))
+
+    print("\nGARCH FORECAST")
+    print("Forecast volatility (%):",
+          garch_result["forecast_volatility_pct"])
