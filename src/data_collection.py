@@ -25,7 +25,7 @@ def collect_data():
     if data.empty:
         raise ValueError("No market data received.")
 
-    # Handle possible multi-level column names
+    # Handle multi-level columns
     if isinstance(data.columns, pd.MultiIndex):
         data.columns = data.columns.get_level_values(0)
 
@@ -36,10 +36,22 @@ def collect_data():
     ]
 
     # Keep relevant market information
-    data = data[["open", "high", "low", "close", "volume"]]
+    data = data[
+        ["open", "high", "low", "close", "volume"]
+    ].copy()
+
+    # Sort observations chronologically
+    data = data.sort_index()
+
+    # Remove duplicate timestamps
+    data = data[~data.index.duplicated(keep="last")]
 
     # Remove missing observations
     data = data.dropna()
+
+    # Validate prices
+    if (data[["open", "high", "low", "close"]] <= 0).any().any():
+        raise ValueError("Invalid price observations detected.")
 
     # Create project data directory
     output_dir = Path("data")
@@ -49,8 +61,16 @@ def collect_data():
     output_file = output_dir / "eurusd_1h.csv"
     data.to_csv(output_file)
 
-    print(f"Downloaded {len(data)} observations.")
-    print(f"Saved market data to {output_file}")
+    print("\nDATA COLLECTION REPORT")
+    print("=" * 40)
+
+    print(f"Observations: {len(data)}")
+    print(f"First observation: {data.index.min()}")
+    print(f"Last observation: {data.index.max()}")
+
+    print(f"Missing values:\n{data.isna().sum()}")
+
+    print(f"\nSaved market data to {output_file}")
 
     return data
 
